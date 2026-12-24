@@ -1,0 +1,318 @@
+import { EventEmitter } from "node:events";
+import { prisma } from "../../config/db.js";
+import { ensureDemoMatch } from "../matches/matches.service.js";
+import {
+  formatOvers,
+  isLegalDelivery,
+  type ExtraType,
+} from "../matches/scoreboard.js";
+
+const BATTERS = ["R. Sharma", "V. Kohli", "S. Gill", "S. Yadav", "H. Pandya", "R. Jadeja"];
+const BOWLERS = ["M. Starc", "P. Cummins", "J. Hazlewood", "A. Zampa", "G. Maxwell"];
+
+export interface SimulatedDeliveryEvent {
+  type: "ball";
+  matchId: string;
+  seq: number;
+  ball: {
+    id: string;
+    matchId: string;
+    seq: number;
+    innings: number;
+    over: number;
+    ballInOver: number;
+    batter: string;
+    bowler: string;
+    batterRuns: number;
+    extras: number;
+    extraType: ExtraType;
+    isLegal: boolean;
+    isWicket: boolean;
+    wicketType: string | null;
+    commentary: string | null;
+    overs: string;
+    totalRuns: number;
+    wickets: number;
+  };
+}
+
+export const ballEventEmitter = new EventEmitter();
+
+interface DeliveryOutcome {
+  batterRuns: number;
+  extras: number;
+  extraType: ExtraType;
+  isWicket: boolean;
+  wicketType: string | null;
+  summary: string;
+}
+
+function generateDeliveryOutcome(randomValue = Math.random()): DeliveryOutcome {
+  if (randomValue < 0.06) {
+    return {
+      batterRuns: 0,
+      extras: 1,
+      extraType: "WIDE",
+      isWicket: false,
+      wicketType: null,
+      summary: "Wide ball, extra run added.",
+    };
+  }
+  if (randomValue < 0.1) {
+    return {
+      batterRuns: 0,
+      extras: 1,
+      extraType: "NO_BALL",
+      isWicket: false,
+      wicketType: null,
+      summary: "No ball! Free hit coming up.",
+    };
+  }
+  if (randomValue < 0.14) {
+    return {
+      batterRuns: 0,
+      extras: 1,
+      extraType: "LEG_BYE",
+      isWicket: false,
+      wicketType: null,
+      summary: "Off the pads, single leg bye.",
+    };
+  }
+  if (randomValue < 0.17) {
+    return {
+      batterRuns: 0,
+      extras: 1,
+      extraType: "BYE",
+      isWicket: false,
+      wicketType: null,
+      summary: "Beaten! Quick single bye taken.",
+    };
+  }
+  if (randomValue < 0.24) {
+    return {
+      batterRuns: 0,
+      extras: 0,
+      extraType: "NONE",
+      isWicket: true,
+      wicketType: "CAUGHT",
+      summary: "Wicket! Caught in the deep.",
+    };
+  }
+  if (randomValue < 0.42) {
+    return {
+      batterRuns: 0,
+      extras: 0,
+      extraType: "NONE",
+      isWicket: false,
+      wicketType: null,
+      summary: "Dot ball, tight line and length.",
+    };
+  }
+  if (randomValue < 0.68) {
+    return {
+      batterRuns: 1,
+      extras: 0,
+      extraType: "NONE",
+      isWicket: false,
+      wicketType: null,
+      summary: "Worked into the gap for a single.",
+    };
+  }
+  if (randomValue < 0.8) {
+    return {
+      batterRuns: 2,
+      extras: 0,
+      extraType: "NONE",
+      isWicket: false,
+      wicketType: null,
+      summary: "Pushed wide of cover for two runs.",
+    };
+  }
+  if (randomValue < 0.92) {
+    return {
+      batterRuns: 4,
+      extras: 0,
+      extraType: "NONE",
+      isWicket: false,
+      wicketType: null,
+      summary: "Crisp drive through the covers for four!",
+    };
+  }
+
+  return {
+    batterRuns: 6,
+    extras: 0,
+    extraType: "NONE",
+    isWicket: false,
+    wicketType: null,
+    summary: "Launched over long-on for a maximum!",
+  };
+}
+
+/**
+ * Generates, persists (with OutboxEvent), and emits a single delivery.
+ * Recovers sequence and match state directly from the database so restarts never lose order.
+ */
+export async function simulateNextBall(
+  matchId: string,
+  forcedOutcome?: DeliveryOutcome
+): Promise<SimulatedDeliveryEvent> {
+  const outcome = forcedOutcome ?? generateDeliveryOutcome();
+  const isLegal = isLegalDelivery(outcome.extraType);
+
+  const event = await prisma.$transaction(async (tx) => {
+    const match = await tx.match.findUnique({ where: { id: matchId } });
+
+    if (!match) {
+      throw new Error(`Match not found: ${matchId}`);
+    }
+
+    const nextSeq = match.lastSeq + 1;
+    const currentOver = Math.floor(match.legalBalls / 6);
+    const nextLegalBalls = isLegal ? match.legalBalls + 1 : match.legalBalls;
+    const ballInOver = isLegal ? ((match.legalBalls % 6) + 1) : (match.legalBalls % 6);
+
+    const totalRunsAdded = outcome.batterRuns + outcome.extras;
+    const nextTotalRuns = match.totalRuns + totalRunsAdded;
+    const nextWickets = outcome.isWicket ? match.wickets + 1 : match.wickets;
+
+    const batter = BATTERS[nextWickets % BATTERS.length];
+    const bowler = BOWLERS[currentOver % BOWLERS.length];
+
+    const createdBall = await tx.ball.create({
+      data: {
+        matchId,
+        seq: nextSeq,
+        innings: match.currentInnings,
+        over: currentOver,
+        ballInOver,
+        batter,
+        bowler,
+        batterRuns: outcome.batterRuns,
+        extras: outcome.extras,
+        extraType: outcome.extraType,
+        isLegal,
+        isWicket: outcome.isWicket,
+        wicketType: outcome.wicketType,
+        commentary: outcome.summary,
+      },
+    });
+
+    const isInningsComplete =
+      nextWickets >= 10 || nextLegalBalls >= match.oversLimit * 6;
+
+    await tx.match.update({
+      where: { id: matchId },
+      data: {
+        lastSeq: nextSeq,
+        totalRuns: nextTotalRuns,
+        wickets: nextWickets,
+        legalBalls: nextLegalBalls,
+        // For the always-live demo match, reset innings cleanly when completed.
+        ...(matchId === "demo" && isInningsComplete
+          ? {
+              currentInnings: match.currentInnings === 1 ? 2 : 1,
+              battingTeam: match.currentInnings === 1 ? match.teamB : match.teamA,
+              bowlingTeam: match.currentInnings === 1 ? match.teamA : match.teamB,
+              totalRuns: 0,
+              wickets: 0,
+              legalBalls: 0,
+            }
+          : {}),
+      },
+    });
+
+    const payload: SimulatedDeliveryEvent = {
+      type: "ball",
+      matchId,
+      seq: nextSeq,
+      ball: {
+        id: createdBall.id,
+        matchId,
+        seq: nextSeq,
+        innings: createdBall.innings,
+        over: createdBall.over,
+        ballInOver: createdBall.ballInOver,
+        batter: createdBall.batter,
+        bowler: createdBall.bowler,
+        batterRuns: createdBall.batterRuns,
+        extras: createdBall.extras,
+        extraType: createdBall.extraType as ExtraType,
+        isLegal: createdBall.isLegal,
+        isWicket: createdBall.isWicket,
+        wicketType: createdBall.wicketType,
+        commentary: createdBall.commentary,
+        overs: formatOvers(nextLegalBalls),
+        totalRuns: nextTotalRuns,
+        wickets: nextWickets,
+      },
+    };
+
+    await tx.outboxEvent.create({
+      data: {
+        matchId,
+        seq: nextSeq,
+        type: "ball",
+        payload: payload as unknown as object,
+      },
+    });
+
+    return payload;
+  });
+
+  ballEventEmitter.emit("ball", event);
+  return event;
+}
+
+export class MatchSimulator {
+  private timer: NodeJS.Timeout | null = null;
+  private isTicking = false;
+  private readonly matchId: string;
+  private readonly intervalMs: number;
+
+  constructor(matchId = "demo", intervalMs = 3000) {
+    this.matchId = matchId;
+    this.intervalMs = intervalMs;
+  }
+
+  public async start(): Promise<void> {
+    if (this.timer) {
+      return;
+    }
+
+    if (this.matchId === "demo") {
+      await ensureDemoMatch();
+    }
+
+    this.timer = setInterval(() => {
+      void this.tick();
+    }, this.intervalMs);
+  }
+
+  public stop(): void {
+    if (this.timer) {
+      clearInterval(this.timer);
+      this.timer = null;
+    }
+  }
+
+  public isRunning(): boolean {
+    return this.timer !== null;
+  }
+
+  private async tick(): Promise<void> {
+    // Guard against overlapping ticks within the same simulator instance.
+    if (this.isTicking) {
+      return;
+    }
+
+    this.isTicking = true;
+    try {
+      await simulateNextBall(this.matchId);
+    } catch (error) {
+      console.error(`Simulator tick failed for ${this.matchId}:`, error);
+    } finally {
+      this.isTicking = false;
+    }
+  }
+}
