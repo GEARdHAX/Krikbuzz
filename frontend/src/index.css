@@ -1,0 +1,29 @@
+@import "tailwindcss";
+
+@theme {
+  /* Darkened from the spec's #168A43: that shade fails WCAG AA contrast (4.4:1) for text on white. */
+  --color-primary: #127a3b;
+  --color-ink: #171b20;
+  --color-canvas: #fafaf8;
+  --color-line: #e5e7eb;
+}
+
+body {
+  font-family: "Inter", system-ui, -apple-system, sans-serif;
+  background-color: var(--color-canvas);
+  color: var(--color-ink);
+  overflow-x: hidden;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

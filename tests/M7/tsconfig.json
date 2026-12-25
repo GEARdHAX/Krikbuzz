@@ -1,0 +1,27 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "lib": ["ES2022", "DOM"],
+    "jsx": "react-jsx",
+    "baseUrl": ".",
+    "paths": {
+      "@playwright/test": ["../../frontend/node_modules/@playwright/test"],
+      "@axe-core/playwright": ["../../frontend/node_modules/@axe-core/playwright"],
+      "@testing-library/react": ["../../frontend/node_modules/@testing-library/react"],
+      "@tanstack/react-query": ["../../frontend/node_modules/@tanstack/react-query"],
+      "react": ["../../frontend/node_modules/@types/react"],
+      "react/jsx-runtime": ["../../frontend/node_modules/@types/react/jsx-runtime"],
+      "vitest": ["../../frontend/node_modules/vitest"]
+    }
+  },
+  "files": [
+    "../../frontend/node_modules/vitest/globals.d.ts",
+    "../../frontend/src/vite-env.d.ts"
+  ],
+  "include": ["./**/*.ts", "./**/*.tsx"]
+}
