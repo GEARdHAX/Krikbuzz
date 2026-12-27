@@ -53,6 +53,17 @@ export function Header() {
             </Link>
           ))}
 
+          {user?.role === "ADMIN" && (
+            <Link
+              to="/admin"
+              className={`text-sm font-medium transition-colors ${
+                isActive("/admin") ? "text-primary" : "text-neutral-600 hover:text-ink"
+              }`}
+            >
+              Admin
+            </Link>
+          )}
+
           {user ? (
             <Link
               to="/profile"
