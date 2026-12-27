@@ -1,6 +1,10 @@
 import { EventEmitter } from "node:events";
 import { prisma } from "../../config/db.js";
 import { ensureDemoMatch } from "../matches/matches.service.js";
+import { scoreCompletedOver } from "../predictions/predictions.service.js";
+import { publishWinProbability } from "../winprob/winprob.service.js";
+import { sendWicketAlert } from "../push/push.service.js";
+import { generateInningsSummary } from "../ai/ai.summary.js";
 import {
   formatOvers,
   isLegalDelivery,
@@ -160,6 +164,8 @@ export async function simulateNextBall(
   const outcome = forcedOutcome ?? generateDeliveryOutcome();
   const isLegal = isLegalDelivery(outcome.extraType);
 
+  // Set inside the transaction when the innings ends. The summary runs after the commit.
+  let completedInnings: number | null = null;
   const event = await prisma.$transaction(async (tx) => {
     const match = await tx.match.findUnique({ where: { id: matchId } });
 
@@ -200,6 +206,9 @@ export async function simulateNextBall(
 
     const isInningsComplete =
       nextWickets >= 10 || nextLegalBalls >= match.oversLimit * 6;
+    if (isInningsComplete) {
+      completedInnings = match.currentInnings;
+    }
 
     await tx.match.update({
       where: { id: matchId },
@@ -261,7 +270,43 @@ export async function simulateNextBall(
   });
 
   ballEventEmitter.emit("ball", event);
+
+  // An innings summary is a background job. If it fails, the live feed is unaffected.
+  if (completedInnings !== null) {
+    generateInningsSummary(matchId, completedInnings).catch((error) => {
+      console.error("Innings summary failed:", error);
+    });
+  }
+
+  // An over is complete on its sixth legal ball. Score it after the live emit so scoring never delays the feed.
+  if (event.ball.isLegal && event.ball.ballInOver === 6) {
+    await scoreFinishedOver(matchId, event.ball.innings, event.ball.over);
+  }
+
+  // Refresh the win-probability estimate for this delivery. Never throws.
+  await publishWinProbability(matchId);
+
+  // Send a push alert for a wicket. Not awaited, so a slow push does not delay the next ball.
+  if (event.ball.isWicket) {
+    const wicketText = `${event.ball.batter} ${event.ball.wicketType ?? "out"} off ${event.ball.bowler} (${event.ball.overs})`;
+    void sendWicketAlert(matchId, wicketText);
+  }
+
   return event;
+}
+
+async function scoreFinishedOver(matchId: string, innings: number, over: number): Promise<void> {
+  try {
+    const totals = await prisma.ball.aggregate({
+      where: { matchId, innings, over },
+      _sum: { batterRuns: true, extras: true },
+    });
+    const runsInOver = (totals._sum.batterRuns ?? 0) + (totals._sum.extras ?? 0);
+    await scoreCompletedOver(matchId, innings, over, runsInOver);
+  } catch (error) {
+    // shortcut: a failed scoring is logged and not retried, upgrade to a BullMQ retry job once workers run
+    console.error(`Failed to score over ${over} of match ${matchId}:`, error);
+  }
 }
 
 export class MatchSimulator {

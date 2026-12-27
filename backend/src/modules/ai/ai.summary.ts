@@ -1,7 +1,9 @@
 import { EventEmitter } from "node:events";
 import { prisma } from "../../config/db.js";
 import { calculateRunRate, formatOvers } from "../matches/scoreboard.js";
-import { getAiProvider, withAiTimeout, type AiProvider } from "./ai.provider.js";
+import { withAiTimeout, type AiProvider } from "./ai.provider.js";
+import { pickSummaryProvider } from "./ai.providers.js";
+import { env } from "../../config/env.js";
 
 export interface InningsSummary {
   matchId: string;
@@ -91,10 +93,10 @@ export async function generateInningsSummary(
       : `Biggest over was over ${biggestOver + 1} with ${biggestOverRuns} runs.`,
   ];
 
-  const provider = overrideProvider !== undefined ? overrideProvider : getAiProvider();
+  const provider = overrideProvider !== undefined ? overrideProvider : pickSummaryProvider();
   let highlights = deterministicHighlights;
 
-  if (provider && balls.length > 0) {
+  if (env.INNINGS_SUMMARY_AI === "true" && provider && balls.length > 0) {
     const prompt = [
       "Return 3 short bullet highlights (one per line) grounded ONLY in these facts:",
       `Total: ${totalRuns}/${wickets} in ${overs} overs (RR ${runRate})`,
@@ -105,7 +107,7 @@ export async function generateInningsSummary(
     ].join("\n");
 
     try {
-      const text = await withAiTimeout(provider.generateText(prompt), 2000);
+      const text = await withAiTimeout(provider.generateText(prompt), 6000);
       const lines = text
         .split("\n")
         .map((line) => line.replace(/^[-*\d.]+\s*/, "").trim())

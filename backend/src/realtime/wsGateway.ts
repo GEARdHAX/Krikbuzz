@@ -2,10 +2,17 @@ import type http from "node:http";
 import { URL } from "node:url";
 import { WebSocket, WebSocketServer } from "ws";
 import { getBallsSince } from "../modules/matches/matches.service.js";
+import { chatEventEmitter, type ChatBroadcastEvent } from "../modules/chat/chat.service.js";
+import { predictionEventEmitter } from "../modules/predictions/predictions.service.js";
+import { winProbEventEmitter, type WinProbabilityResponse } from "../modules/winprob/winprob.service.js";
+import { summaryEventEmitter, type InningsSummary } from "../modules/ai/ai.summary.js";
 import {
   ballEventEmitter,
   type SimulatedDeliveryEvent,
 } from "../modules/simulator/simulator.js";
+import type { PubSubBus } from "./pubsub.js";
+
+const BALL_CHANNEL = "krikbuzz:ball";
 
 const HEARTBEAT_INTERVAL_MS = 30_000;
 const MAX_BUFFERED_AMOUNT_BYTES = 1_024 * 1_024; // 1 MB backpressure limit
@@ -15,6 +22,7 @@ interface WsBallMessage {
   seq: number;
   matchId: string;
   ball: Record<string, unknown>;
+  sentAt?: number; // Server time in ms when the ball was published (live frames only).
 }
 
 interface SubscribedClient {
@@ -47,7 +55,14 @@ function safeSend(socket: WebSocket, payload: string): boolean {
   return true;
 }
 
-export function attachWebSocketGateway(server: http.Server): WsGatewayHandle {
+export interface WsGatewayOptions {
+  pubsub?: PubSubBus;
+}
+
+export function attachWebSocketGateway(
+  server: http.Server,
+  options: WsGatewayOptions = {}
+): WsGatewayHandle {
   const wss = new WebSocketServer({ server, path: "/ws" });
   const matchClients = new Map<string, Set<SubscribedClient>>();
 
@@ -97,6 +112,7 @@ export function attachWebSocketGateway(server: http.Server): WsGatewayHandle {
       seq: event.seq,
       matchId: event.matchId,
       ball: event.ball as unknown as Record<string, unknown>,
+      sentAt: Date.now(), // Lets load tests measure delivery latency.
     };
 
     for (const client of clients) {
@@ -104,7 +120,53 @@ export function attachWebSocketGateway(server: http.Server): WsGatewayHandle {
     }
   };
 
-  ballEventEmitter.on("ball", handleBallEvent);
+  // Send a JSON message to every client subscribed to a match.
+  function sendToMatch(matchId: string, message: Record<string, unknown>): void {
+    const clients = matchClients.get(matchId);
+    if (!clients || clients.size === 0) {
+      return;
+    }
+    const serialized = JSON.stringify(message);
+    for (const client of clients) {
+      safeSend(client.socket, serialized);
+    }
+  }
+
+  // Chat and leaderboard events are fanned out by this instance only (not through Redis Pub/Sub).
+  const handleChatEvent = (event: ChatBroadcastEvent): void => {
+    sendToMatch(event.matchId, { type: "chat", message: event.message });
+  };
+  const handleScoredEvent = (event: { matchId: string }): void => {
+    sendToMatch(event.matchId, { type: "leaderboard", matchId: event.matchId });
+  };
+  const handleWinProbEvent = (payload: WinProbabilityResponse): void => {
+    sendToMatch(payload.matchId, { type: "winprob", ...payload });
+  };
+  chatEventEmitter.on("chat", handleChatEvent);
+  predictionEventEmitter.on("scored", handleScoredEvent);
+  winProbEventEmitter.on("updated", handleWinProbEvent);
+  const handleInningsSummary = (summary: InningsSummary): void => {
+    sendToMatch(summary.matchId, { type: "innings_summary", ...summary });
+  };
+  summaryEventEmitter.on("innings_summary", handleInningsSummary);
+
+  let unsubscribePubSub: (() => void) | null = null;
+  if (options.pubsub) {
+    void options.pubsub
+      .subscribe(BALL_CHANNEL, (payload) => {
+        try {
+          const event = JSON.parse(payload) as SimulatedDeliveryEvent;
+          handleBallEvent(event);
+        } catch {
+          // Ignore malformed pub/sub payloads.
+        }
+      })
+      .then((unsub) => {
+        unsubscribePubSub = unsub;
+      });
+  } else {
+    ballEventEmitter.on("ball", handleBallEvent);
+  }
 
   wss.on("connection", (socket: WebSocket, req: http.IncomingMessage) => {
     const requestUrl = new URL(req.url ?? "/ws", "http://localhost");
@@ -220,19 +282,15 @@ export function attachWebSocketGateway(server: http.Server): WsGatewayHandle {
       }
       return total;
     },
-    broadcastToMatch: (matchId: string, message: Record<string, unknown>): void => {
-      const clients = matchClients.get(matchId);
-      if (!clients || clients.size === 0) {
-        return;
-      }
-      const serialized = JSON.stringify(message);
-      for (const client of clients) {
-        safeSend(client.socket, serialized);
-      }
-    },
+    broadcastToMatch: sendToMatch,
     close: async (): Promise<void> => {
       clearInterval(heartbeatTimer);
       ballEventEmitter.off("ball", handleBallEvent);
+      chatEventEmitter.off("chat", handleChatEvent);
+      predictionEventEmitter.off("scored", handleScoredEvent);
+      winProbEventEmitter.off("updated", handleWinProbEvent);
+      summaryEventEmitter.off("innings_summary", handleInningsSummary);
+      unsubscribePubSub?.();
       for (const clients of matchClients.values()) {
         for (const client of clients) {
           client.socket.close();
