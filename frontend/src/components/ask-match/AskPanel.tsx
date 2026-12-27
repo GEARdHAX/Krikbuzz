@@ -5,6 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
 import { apiRequest } from "../../lib/api";
+import { listenForQuestion, speakText, voiceInputSupported, voiceOutputSupported } from "../../lib/voice";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 
@@ -36,6 +37,8 @@ interface AskExchange {
 
 export function AskPanel({ matchId }: AskPanelProps) {
   const [history, setHistory] = useState<AskExchange[]>([]);
+  const [isListening, setIsListening] = useState(false);
+  const [readAnswersAloud, setReadAnswersAloud] = useState(false);
 
   const form = useForm<AskFormValues>({
     resolver: zodResolver(askSchema),
@@ -51,6 +54,9 @@ export function AskPanel({ matchId }: AskPanelProps) {
     onSuccess: (data, question) => {
       setHistory((previous) => [...previous, { question, answer: data.answer }]);
       form.reset();
+      if (readAnswersAloud) {
+        speakText(data.answer);
+      }
     },
     onError: (error: Error) => {
       toast.error(error.message);
@@ -58,9 +64,24 @@ export function AskPanel({ matchId }: AskPanelProps) {
   });
 
   const { errors } = form.formState;
+  const questionText = form.watch("question") ?? "";
+  const canSubmit = questionText.trim().length >= 2 && !askMutation.isPending;
+
+  // Speak the question into the input box so the user can review or edit before sending.
+  function askByVoice() {
+    setIsListening(true);
+    listenForQuestion(
+      (spokenText) => {
+        setIsListening(false);
+        const text = spokenText.trim();
+        form.setValue("question", text, { shouldValidate: true });
+      },
+      () => setIsListening(false)
+    );
+  }
 
   return (
-    <section className="space-y-3 rounded-lg border border-line bg-white p-4" aria-labelledby="ask-heading">
+    <section className="space-y-3 rounded-lg border border-line bg-card p-4" aria-labelledby="ask-heading">
       <h2 id="ask-heading" className="text-base font-semibold text-ink">
         Ask the Match
       </h2>
@@ -82,11 +103,35 @@ export function AskPanel({ matchId }: AskPanelProps) {
 
       <div className="space-y-2" role="log" aria-live="polite">
         {history.map((exchange, index) => (
-          <div key={index} className="space-y-1 rounded-md bg-canvas p-3 text-sm">
+          <div key={index} className="space-y-1 rounded-md bg-muted p-3 text-sm">
             <p className="font-medium text-ink">{exchange.question}</p>
             <p className="text-neutral-700">{exchange.answer}</p>
           </div>
         ))}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        {voiceInputSupported() && (
+          <Button
+            variant="outline"
+            size="sm"
+            aria-pressed={isListening}
+            disabled={isListening || askMutation.isPending}
+            onClick={askByVoice}
+          >
+            {isListening ? "Listening…" : "Ask by voice"}
+          </Button>
+        )}
+        {voiceOutputSupported() && (
+          <Button
+            variant="outline"
+            size="sm"
+            aria-pressed={readAnswersAloud}
+            onClick={() => setReadAnswersAloud((current) => !current)}
+          >
+            {readAnswersAloud ? "Reading answers aloud" : "Read answers aloud"}
+          </Button>
+        )}
       </div>
 
       <form
@@ -97,12 +142,12 @@ export function AskPanel({ matchId }: AskPanelProps) {
         <div className="flex gap-2">
           <Input
             aria-label="Question for the match"
-            placeholder="Ask about scores, players, wickets..."
+            placeholder="For example: who has the most wickets…"
             aria-invalid={errors.question ? "true" : "false"}
             aria-describedby={errors.question ? "ask-error" : undefined}
             {...form.register("question")}
           />
-          <Button type="submit" disabled={askMutation.isPending}>
+          <Button type="submit" disabled={!canSubmit}>
             Ask
           </Button>
         </div>

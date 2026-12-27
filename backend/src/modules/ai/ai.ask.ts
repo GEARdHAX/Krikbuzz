@@ -9,6 +9,9 @@ export type QuestionIntent =
   | "RUN_RATE"
   | "LAST_OVER"
   | "CURRENT_SCORE"
+  | "WICKETS_FALLEN"
+  | "OVERS_COMPLETED"
+  | "INCOMPLETE"
   | "UNSUPPORTED";
 
 export interface AskMatchResult {
@@ -17,48 +20,56 @@ export interface AskMatchResult {
   grounded: boolean;
 }
 
+const INCOMPLETE_MESSAGE =
+  "Please complete your question. You can ask me about the score, players, wickets or match statistics.";
+
 const REFUSAL_MESSAGE =
   "I can only answer questions grounded in the stored match data (such as top scorer, player runs, wickets, run rate, score, or last over runs).";
 
-export function classifyQuestion(question: string): QuestionIntent {
-  const normalized = question.toLowerCase().trim();
+// Lower-case, drop punctuation, so "What's the score?" and "whats the score" match the same rules.
+function normalizeText(question: string): string {
+  return question.toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
+}
 
-  if (
-    normalized.includes("top scorer") ||
-    normalized.includes("highest scorer") ||
-    normalized.includes("most runs")
-  ) {
+export function classifyQuestion(question: string): QuestionIntent {
+  const text = normalizeText(question);
+  const wordCount = text === "" ? 0 : text.split(" ").length;
+
+  if (text.includes("top scorer") || text.includes("highest scorer") || text.includes("most runs")) {
     return "TOP_SCORER";
   }
 
-  if (
-    normalized.includes("most wickets") ||
-    normalized.includes("top wicket") ||
-    normalized.includes("highest wicket")
-  ) {
+  if (text.includes("most wickets") || text.includes("top wicket") || text.includes("highest wicket")) {
     return "MOST_WICKETS";
   }
 
-  if (normalized.includes("run rate") || normalized.includes("scoring rate")) {
+  if (text.includes("run rate") || text.includes("scoring rate")) {
     return "RUN_RATE";
   }
 
-  if (normalized.includes("last over")) {
+  if (text.includes("last over")) {
     return "LAST_OVER";
   }
 
-  if (
-    normalized.includes("how many runs") &&
-    (normalized.includes("scored") || normalized.includes("has"))
-  ) {
+  if (text.includes("how many runs") && (text.includes("scored") || text.includes("has"))) {
     return "PLAYER_RUNS";
   }
 
-  if (normalized.includes("current score") || normalized.includes("what is the score")) {
+  if (/\bscore\b|\bscoreboard\b/.test(text)) {
     return "CURRENT_SCORE";
   }
 
-  return "UNSUPPORTED";
+  // "taken" means a bowler's wickets, which this engine cannot answer yet.
+  if (/\bwickets?\b/.test(text) && /\b(how many|fallen|lost|down)\b/.test(text) && !text.includes("taken")) {
+    return "WICKETS_FALLEN";
+  }
+
+  if (/\bovers?\b/.test(text) && /\b(how many|completed|done|bowled)\b/.test(text)) {
+    return "OVERS_COMPLETED";
+  }
+
+  // Three words or fewer with no topic ("What is the", "Who is", "Tell me") is a fragment, not a question.
+  return wordCount <= 3 ? "INCOMPLETE" : "UNSUPPORTED";
 }
 
 function findMentionedPlayer(question: string, playerNames: string[]): string | null {
@@ -87,12 +98,21 @@ export async function answerMatchQuestion(
   matchId: string,
   question: string
 ): Promise<AskMatchResult> {
+  // Fragments are answered before any database read.
+  const intent = classifyQuestion(question);
+  if (intent === "INCOMPLETE") {
+    return {
+      intent,
+      answer: INCOMPLETE_MESSAGE,
+      grounded: false,
+    };
+  }
+
   const match = await prisma.match.findUnique({ where: { id: matchId } });
   if (!match) {
     throw new AppError("Match not found", 404);
   }
 
-  const intent = classifyQuestion(question);
   if (intent === "UNSUPPORTED") {
     return {
       intent,
@@ -119,6 +139,23 @@ export async function answerMatchQuestion(
     return {
       intent,
       answer: `${match.battingTeam} is ${match.totalRuns}/${match.wickets} in ${overs} overs.`,
+      grounded: true,
+    };
+  }
+
+  if (intent === "WICKETS_FALLEN") {
+    const wicketWord = match.wickets === 1 ? "wicket" : "wickets";
+    return {
+      intent,
+      answer: `${match.battingTeam} have lost ${match.wickets} ${wicketWord}.`,
+      grounded: true,
+    };
+  }
+
+  if (intent === "OVERS_COMPLETED") {
+    return {
+      intent,
+      answer: `${formatOvers(match.legalBalls)} overs have been completed.`,
       grounded: true,
     };
   }
