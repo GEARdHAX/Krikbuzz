@@ -46,6 +46,13 @@ vi.mock("../../backend/src/config/db.js", () => {
   };
 });
 
+// This test checks authorization only, so the simulator is stubbed out.
+vi.mock("../../backend/src/modules/simulator/simulator.js", () => {
+  return {
+    simulateNextBall: async (matchId: string) => ({ type: "ball", matchId, seq: 1, ball: {} }),
+  };
+});
+
 describe("M1 — Authentication and Roles", () => {
   const app = createApp();
 
