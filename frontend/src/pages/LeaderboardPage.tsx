@@ -1,9 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { apiRequest } from "../lib/api";
 import type { LeaderboardEntry } from "../types";
+import { EmptyState, illustrationForError } from "../components/state/EmptyState";
 
 export function LeaderboardPage() {
-  const { data, isLoading, isError } = useQuery({
+  const { data, isLoading, isError, error } = useQuery({
     queryKey: ["leaderboard", "demo"],
     queryFn: () => apiRequest<{ leaderboard: LeaderboardEntry[] }>("/api/matches/demo/leaderboard"),
     refetchInterval: 10000,
@@ -22,9 +23,7 @@ export function LeaderboardPage() {
       {isLoading && <div className="h-40 rounded-lg border border-line bg-card" />}
 
       {isError && (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-          Unable to load leaderboard right now.
-        </div>
+        <EmptyState illustration={illustrationForError(error)} title="Leaderboard could not be loaded" description="Please try again in a moment." />
       )}
 
       {!isLoading && !isError && leader && (
@@ -34,9 +33,7 @@ export function LeaderboardPage() {
       )}
 
       {!isLoading && !isError && entries.length === 0 && (
-        <p className="rounded-lg border border-line bg-card p-6 text-center text-sm text-muted-text">
-          No scored predictions yet. Make a prediction in the Match Centre!
-        </p>
+        <EmptyState illustration="empty-leaderboard" title="No rankings yet" description="Scored predictions will appear here. Make a prediction in the Match Centre." />
       )}
 
       {!isLoading && !isError && entries.length > 0 && (

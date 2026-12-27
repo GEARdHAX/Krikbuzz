@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { ChevronRight } from "lucide-react";
 import { apiRequest } from "../lib/api";
 import { TeamFlag } from "../components/match/TeamFlag";
+import { EmptyState, illustrationForError } from "../components/state/EmptyState";
 import type { MatchSummary } from "../types";
 
 type StatusFilter = "all" | "live" | "completed";
@@ -11,7 +12,7 @@ type StatusFilter = "all" | "live" | "completed";
 export function MatchesPage() {
   const [filter, setFilter] = useState<StatusFilter>("all");
 
-  const { data, isLoading, isError } = useQuery({
+  const { data, isLoading, isError, error } = useQuery({
     queryKey: ["matches"],
     queryFn: () => apiRequest<{ matches: MatchSummary[] }>("/api/matches"),
     refetchInterval: 10000,
@@ -22,6 +23,7 @@ export function MatchesPage() {
   const completedMatches = matches.filter((match) => match.status === "COMPLETED");
   const showLive = filter !== "completed";
   const showCompleted = filter !== "live";
+  const visibleCount = (showLive ? liveMatches.length : 0) + (showCompleted ? completedMatches.length : 0);
 
   return (
     <div className="space-y-6">
@@ -50,9 +52,11 @@ export function MatchesPage() {
       )}
 
       {isError && (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-          Unable to load matches right now. Please check that the backend is running.
-        </div>
+        <EmptyState
+          illustration={illustrationForError(error)}
+          title="Matches could not be loaded"
+          description="Please try again in a moment."
+        />
       )}
 
       {!isLoading && !isError && showLive && liveMatches.length > 0 && (
@@ -78,9 +82,11 @@ export function MatchesPage() {
       )}
 
       {!isLoading && !isError && matches.length === 0 && (
-        <div className="rounded-lg border border-line bg-card p-6 text-center text-sm text-muted-text">
-          No matches available yet.
-        </div>
+        <EmptyState illustration="no-live-matches" title="No matches yet" description="Matches will appear here when they are scheduled." />
+      )}
+
+      {!isLoading && !isError && matches.length > 0 && visibleCount === 0 && (
+        <EmptyState illustration="no-search-results" title="Nothing matches this filter" description="Try another status filter." />
       )}
     </div>
   );

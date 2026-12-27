@@ -158,9 +158,9 @@ describe("M7 — match centre", () => {
     mockedApiRequest.mockRejectedValue(new Error("Match not found"));
     renderAt("/matches/missing");
 
-    expect(
-      await screen.findByText("Match not found or backend unavailable.")
-    ).toBeTruthy();
+    expect(await screen.findByText("Match could not be loaded")).toBeTruthy();
+    // A network-style failure (not an ApiError) shows the 503 artwork.
+    expect(document.querySelector('img[src="/assets/illustrations/error-503.png"]')).toBeTruthy();
   });
 
   it("applies a live ball from the WebSocket to the score", async () => {

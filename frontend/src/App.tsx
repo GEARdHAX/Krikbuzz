@@ -6,6 +6,7 @@ import { MatchCentrePage } from "./pages/MatchCentrePage";
 import { LeaderboardPage } from "./pages/LeaderboardPage";
 import { AuthPage } from "./pages/AuthPage";
 import { AdminPage } from "./pages/AdminPage";
+import { NotFoundPage } from "./pages/NotFoundPage";
 import { Toaster } from "./components/ui/sonner";
 
 export function App() {
@@ -26,6 +27,7 @@ export function App() {
               <Route path="/leaderboard" element={<LeaderboardPage />} />
               <Route path="/profile" element={<AuthPage />} />
               <Route path="/admin" element={<AdminPage />} />
+              <Route path="*" element={<NotFoundPage />} />
             </Routes>
           </main>
           <BottomNav />

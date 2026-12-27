@@ -16,10 +16,9 @@ import { WicketAlertButton } from "../components/alerts/WicketAlertButton";
 import { MatchStats } from "../components/match/MatchStats";
 import { WinProbabilityCard, type WinProbability } from "../components/winprob/WinProbabilityCard";
 import { InningsSummaryCard, type InningsSummary } from "../components/summary/InningsSummaryCard";
-import { Alert } from "../components/ui/alert";
 import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
-import { Skeleton } from "../components/ui/skeleton";
+import { EmptyState, illustrationForError } from "../components/state/EmptyState";
 import type { Ball, ChatMessage, MatchSummary } from "../types";
 
 type SideView = "none" | "predictions" | "chat" | "ask";
@@ -129,11 +128,17 @@ export function MatchCentrePage() {
   const match = matchQuery.data?.match;
 
   if (matchQuery.isLoading) {
-    return <Skeleton className="h-48" />;
+    return <EmptyState illustration="loading" title="Loading match…" description="Fetching the latest match data." />;
   }
 
   if (matchQuery.isError || !match) {
-    return <Alert variant="destructive">Match not found or backend unavailable.</Alert>;
+    return (
+      <EmptyState
+        illustration={illustrationForError(matchQuery.error)}
+        title="Match could not be loaded"
+        description="It may not exist, or the service may be unavailable."
+      />
+    );
   }
 
   const statusLabel =
@@ -176,6 +181,15 @@ export function MatchCentrePage() {
       <div className="flex justify-end">
         <WicketAlertButton matchId={id} />
       </div>
+
+      {wsStatus === "offline" && (
+        <EmptyState
+          compact
+          illustration="offline"
+          title="You're offline"
+          description="Live updates will resume when your connection returns."
+        />
+      )}
 
       {/* Full-bleed Hero Scoreboard — Layered Glass + Subtle Ambient Light */}
       <section

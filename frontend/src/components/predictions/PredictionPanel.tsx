@@ -4,6 +4,8 @@ import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { apiRequest } from "../../lib/api";
 import { Button } from "../ui/button";
+import { ApiError } from "../../lib/api";
+import { EmptyState } from "../state/EmptyState";
 import type { PredictionBucket } from "../../types";
 
 const BUCKETS: PredictionBucket[] = ["0-5", "6-10", "11+"];
@@ -63,6 +65,15 @@ export function PredictionPanel({ matchId, innings, overIndex, signedIn }: Predi
           </Button>
         ))}
       </div>
+
+      {predictionMutation.error instanceof ApiError && predictionMutation.error.status === 409 && (
+        <EmptyState
+          compact
+          illustration="prediction-unavailable"
+          title="Predictions are closed"
+          description="This over has started, so predictions are locked."
+        />
+      )}
 
       {!signedIn && (
         <p className="text-xs text-neutral-600">

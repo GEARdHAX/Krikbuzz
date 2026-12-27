@@ -6,6 +6,7 @@ import { ApiError, apiRequest } from "../lib/api";
 import { useAuthStore } from "../stores/authStore";
 import { Button } from "../components/ui/button";
 import { Badge } from "../components/ui/badge";
+import { EmptyState, illustrationForError } from "../components/state/EmptyState";
 import {
   Dialog,
   DialogContent,
@@ -91,15 +92,12 @@ export function AdminPage() {
   });
 
   if (!isAdmin) {
-    return (
-      <section className="space-y-3 rounded-lg border border-line bg-card p-6" aria-labelledby="admin-heading">
-        <h1 id="admin-heading" className="text-lg font-semibold text-ink">
-          Admins only
-        </h1>
-        <p className="text-sm text-muted-text">
-          This page is for admin accounts. <Link className="text-primary underline" to="/profile">Sign in</Link> with an admin account to continue.
-        </p>
-      </section>
+    return user ? (
+      <EmptyState illustration="error-403" title="Admins only" description="This page is for admin accounts." />
+    ) : (
+      <EmptyState illustration="error-401" title="Sign in to continue" description="This page is for admin accounts.">
+        <Link className="text-sm font-medium text-primary underline" to="/profile">Sign in</Link>
+      </EmptyState>
     );
   }
 
@@ -112,9 +110,12 @@ export function AdminPage() {
       <section className="space-y-3 rounded-lg border border-line bg-card p-4" aria-labelledby="control-heading">
         <h2 id="control-heading" className="text-base font-semibold text-ink">Match control</h2>
         {statusQuery.isError && (
-          <p role="alert" className="text-sm text-red-600">
-            Could not load the match status. {statusQuery.error instanceof ApiError ? statusQuery.error.message : ""}
-          </p>
+          <EmptyState
+            compact
+            illustration={illustrationForError(statusQuery.error)}
+            title="Could not load the match status"
+            description={statusQuery.error instanceof ApiError ? statusQuery.error.message : "Please try again."}
+          />
         )}
         {status?.demoMatch ? (
           <dl className="grid grid-cols-2 gap-3 text-sm md:grid-cols-4">

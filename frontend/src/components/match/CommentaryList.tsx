@@ -1,4 +1,5 @@
 import type { Ball } from "../../types";
+import { EmptyState } from "../state/EmptyState";
 
 interface CommentaryListProps {
   balls: Ball[];
@@ -7,9 +8,12 @@ interface CommentaryListProps {
 export function CommentaryList({ balls }: CommentaryListProps) {
   if (balls.length === 0) {
     return (
-      <div className="rounded-lg border border-line bg-card p-4 text-sm text-neutral-500">
-        Commentary will appear as balls are bowled.
-      </div>
+      <EmptyState
+        compact
+        illustration="no-commentary"
+        title="No commentary yet"
+        description="Commentary will appear as balls are bowled."
+      />
     );
   }
 
