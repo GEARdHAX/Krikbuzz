@@ -1,0 +1,556 @@
+{
+  "model": "hist_gradient_boosting",
+  "trained_at": "2026-12-25T08:40:09.889860+00:00",
+  "dataset": "Cricsheet T20 international/league JSON (t20s_json.zip)",
+  "matches_used": 5781,
+  "matches_skipped": 173,
+  "rows": 1321171,
+  "split": {
+    "train_matches": 4045,
+    "train_rows": 926114,
+    "validation_matches": 868,
+    "validation_rows": 198308,
+    "test_matches": 868,
+    "test_rows": 196749
+  },
+  "features": [
+    "innings",
+    "score",
+    "wickets",
+    "balls_faced",
+    "balls_remaining",
+    "wickets_remaining",
+    "target",
+    "runs_required",
+    "current_rr",
+    "required_rr"
+  ],
+  "label": "1 if the batting side of that innings won the match",
+  "results": {
+    "baseline_constant": {
+      "validation": {
+        "accuracy": 0.5185,
+        "log_loss": 0.6925,
+        "brier_score": 0.2497,
+        "expected_calibration_error": 0.0015,
+        "reliability_table": [
+          {
+            "bin": "0.0-0.1",
+            "count": 0
+          },
+          {
+            "bin": "0.1-0.2",
+            "count": 0
+          },
+          {
+            "bin": "0.2-0.3",
+            "count": 0
+          },
+          {
+            "bin": "0.3-0.4",
+            "count": 0
+          },
+          {
+            "bin": "0.4-0.5",
+            "count": 198308,
+            "mean_predicted": 0.483,
+            "observed_win_rate": 0.4815
+          },
+          {
+            "bin": "0.5-0.6",
+            "count": 0
+          },
+          {
+            "bin": "0.6-0.7",
+            "count": 0
+          },
+          {
+            "bin": "0.7-0.8",
+            "count": 0
+          },
+          {
+            "bin": "0.8-0.9",
+            "count": 0
+          },
+          {
+            "bin": "0.9-1.0",
+            "count": 0
+          }
+        ]
+      },
+      "test": {
+        "accuracy": 0.5202,
+        "log_loss": 0.6924,
+        "brier_score": 0.2496,
+        "expected_calibration_error": 0.0032,
+        "reliability_table": [
+          {
+            "bin": "0.0-0.1",
+            "count": 0
+          },
+          {
+            "bin": "0.1-0.2",
+            "count": 0
+          },
+          {
+            "bin": "0.2-0.3",
+            "count": 0
+          },
+          {
+            "bin": "0.3-0.4",
+            "count": 0
+          },
+          {
+            "bin": "0.4-0.5",
+            "count": 196749,
+            "mean_predicted": 0.483,
+            "observed_win_rate": 0.4798
+          },
+          {
+            "bin": "0.5-0.6",
+            "count": 0
+          },
+          {
+            "bin": "0.6-0.7",
+            "count": 0
+          },
+          {
+            "bin": "0.7-0.8",
+            "count": 0
+          },
+          {
+            "bin": "0.8-0.9",
+            "count": 0
+          },
+          {
+            "bin": "0.9-1.0",
+            "count": 0
+          }
+        ]
+      }
+    },
+    "logistic_regression": {
+      "validation": {
+        "accuracy": 0.7508,
+        "log_loss": 0.48,
+        "brier_score": 0.1614,
+        "expected_calibration_error": 0.0122,
+        "reliability_table": [
+          {
+            "bin": "0.0-0.1",
+            "count": 27741,
+            "mean_predicted": 0.0291,
+            "observed_win_rate": 0.0305
+          },
+          {
+            "bin": "0.1-0.2",
+            "count": 14960,
+            "mean_predicted": 0.1499,
+            "observed_win_rate": 0.1362
+          },
+          {
+            "bin": "0.2-0.3",
+            "count": 16066,
+            "mean_predicted": 0.2521,
+            "observed_win_rate": 0.2251
+          },
+          {
+            "bin": "0.3-0.4",
+            "count": 20564,
+            "mean_predicted": 0.3532,
+            "observed_win_rate": 0.3436
+          },
+          {
+            "bin": "0.4-0.5",
+            "count": 23907,
+            "mean_predicted": 0.4505,
+            "observed_win_rate": 0.4748
+          },
+          {
+            "bin": "0.5-0.6",
+            "count": 23780,
+            "mean_predicted": 0.5481,
+            "observed_win_rate": 0.5634
+          },
+          {
+            "bin": "0.6-0.7",
+            "count": 20101,
+            "mean_predicted": 0.6477,
+            "observed_win_rate": 0.6482
+          },
+          {
+            "bin": "0.7-0.8",
+            "count": 16816,
+            "mean_predicted": 0.7485,
+            "observed_win_rate": 0.7655
+          },
+          {
+            "bin": "0.8-0.9",
+            "count": 13564,
+            "mean_predicted": 0.8491,
+            "observed_win_rate": 0.8288
+          },
+          {
+            "bin": "0.9-1.0",
+            "count": 20809,
+            "mean_predicted": 0.9615,
+            "observed_win_rate": 0.9625
+          }
+        ]
+      },
+      "test": {
+        "accuracy": 0.7463,
+        "log_loss": 0.4816,
+        "brier_score": 0.1622,
+        "expected_calibration_error": 0.011,
+        "reliability_table": [
+          {
+            "bin": "0.0-0.1",
+            "count": 29303,
+            "mean_predicted": 0.0296,
+            "observed_win_rate": 0.0256
+          },
+          {
+            "bin": "0.1-0.2",
+            "count": 14627,
+            "mean_predicted": 0.1502,
+            "observed_win_rate": 0.1561
+          },
+          {
+            "bin": "0.2-0.3",
+            "count": 16041,
+            "mean_predicted": 0.2496,
+            "observed_win_rate": 0.2712
+          },
+          {
+            "bin": "0.3-0.4",
+            "count": 19536,
+            "mean_predicted": 0.3525,
+            "observed_win_rate": 0.3566
+          },
+          {
+            "bin": "0.4-0.5",
+            "count": 22220,
+            "mean_predicted": 0.4508,
+            "observed_win_rate": 0.4635
+          },
+          {
+            "bin": "0.5-0.6",
+            "count": 22820,
+            "mean_predicted": 0.5487,
+            "observed_win_rate": 0.5406
+          },
+          {
+            "bin": "0.6-0.7",
+            "count": 19932,
+            "mean_predicted": 0.6482,
+            "observed_win_rate": 0.6212
+          },
+          {
+            "bin": "0.7-0.8",
+            "count": 17043,
+            "mean_predicted": 0.749,
+            "observed_win_rate": 0.7444
+          },
+          {
+            "bin": "0.8-0.9",
+            "count": 14614,
+            "mean_predicted": 0.8496,
+            "observed_win_rate": 0.8698
+          },
+          {
+            "bin": "0.9-1.0",
+            "count": 20613,
+            "mean_predicted": 0.9602,
+            "observed_win_rate": 0.9529
+          }
+        ]
+      }
+    },
+    "hist_gradient_boosting": {
+      "validation": {
+        "accuracy": 0.752,
+        "log_loss": 0.4791,
+        "brier_score": 0.161,
+        "expected_calibration_error": 0.0129,
+        "reliability_table": [
+          {
+            "bin": "0.0-0.1",
+            "count": 31577,
+            "mean_predicted": 0.0237,
+            "observed_win_rate": 0.0339
+          },
+          {
+            "bin": "0.1-0.2",
+            "count": 12929,
+            "mean_predicted": 0.1499,
+            "observed_win_rate": 0.1443
+          },
+          {
+            "bin": "0.2-0.3",
+            "count": 14680,
+            "mean_predicted": 0.2526,
+            "observed_win_rate": 0.2232
+          },
+          {
+            "bin": "0.3-0.4",
+            "count": 18523,
+            "mean_predicted": 0.3494,
+            "observed_win_rate": 0.3559
+          },
+          {
+            "bin": "0.4-0.5",
+            "count": 23358,
+            "mean_predicted": 0.4523,
+            "observed_win_rate": 0.4671
+          },
+          {
+            "bin": "0.5-0.6",
+            "count": 23857,
+            "mean_predicted": 0.5523,
+            "observed_win_rate": 0.5605
+          },
+          {
+            "bin": "0.6-0.7",
+            "count": 21892,
+            "mean_predicted": 0.6484,
+            "observed_win_rate": 0.6551
+          },
+          {
+            "bin": "0.7-0.8",
+            "count": 17902,
+            "mean_predicted": 0.7478,
+            "observed_win_rate": 0.7654
+          },
+          {
+            "bin": "0.8-0.9",
+            "count": 12370,
+            "mean_predicted": 0.8479,
+            "observed_win_rate": 0.8218
+          },
+          {
+            "bin": "0.9-1.0",
+            "count": 21220,
+            "mean_predicted": 0.9654,
+            "observed_win_rate": 0.9515
+          }
+        ]
+      },
+      "test": {
+        "accuracy": 0.7486,
+        "log_loss": 0.4786,
+        "brier_score": 0.1611,
+        "expected_calibration_error": 0.0125,
+        "reliability_table": [
+          {
+            "bin": "0.0-0.1",
+            "count": 32895,
+            "mean_predicted": 0.023,
+            "observed_win_rate": 0.0368
+          },
+          {
+            "bin": "0.1-0.2",
+            "count": 13243,
+            "mean_predicted": 0.1507,
+            "observed_win_rate": 0.1571
+          },
+          {
+            "bin": "0.2-0.3",
+            "count": 14230,
+            "mean_predicted": 0.252,
+            "observed_win_rate": 0.2765
+          },
+          {
+            "bin": "0.3-0.4",
+            "count": 17371,
+            "mean_predicted": 0.3488,
+            "observed_win_rate": 0.3441
+          },
+          {
+            "bin": "0.4-0.5",
+            "count": 21641,
+            "mean_predicted": 0.4523,
+            "observed_win_rate": 0.4644
+          },
+          {
+            "bin": "0.5-0.6",
+            "count": 22998,
+            "mean_predicted": 0.5534,
+            "observed_win_rate": 0.541
+          },
+          {
+            "bin": "0.6-0.7",
+            "count": 22291,
+            "mean_predicted": 0.6484,
+            "observed_win_rate": 0.6245
+          },
+          {
+            "bin": "0.7-0.8",
+            "count": 18363,
+            "mean_predicted": 0.7482,
+            "observed_win_rate": 0.7444
+          },
+          {
+            "bin": "0.8-0.9",
+            "count": 12805,
+            "mean_predicted": 0.8472,
+            "observed_win_rate": 0.8636
+          },
+          {
+            "bin": "0.9-1.0",
+            "count": 20912,
+            "mean_predicted": 0.9653,
+            "observed_win_rate": 0.9594
+          }
+        ]
+      }
+    },
+    "xgboost": {
+      "validation": {
+        "accuracy": 0.7518,
+        "log_loss": 0.4807,
+        "brier_score": 0.1612,
+        "expected_calibration_error": 0.0126,
+        "reliability_table": [
+          {
+            "bin": "0.0-0.1",
+            "count": 31856,
+            "mean_predicted": 0.0228,
+            "observed_win_rate": 0.0367
+          },
+          {
+            "bin": "0.1-0.2",
+            "count": 12933,
+            "mean_predicted": 0.1495,
+            "observed_win_rate": 0.1478
+          },
+          {
+            "bin": "0.2-0.3",
+            "count": 14765,
+            "mean_predicted": 0.2516,
+            "observed_win_rate": 0.224
+          },
+          {
+            "bin": "0.3-0.4",
+            "count": 18072,
+            "mean_predicted": 0.3504,
+            "observed_win_rate": 0.3535
+          },
+          {
+            "bin": "0.4-0.5",
+            "count": 22803,
+            "mean_predicted": 0.4527,
+            "observed_win_rate": 0.4667
+          },
+          {
+            "bin": "0.5-0.6",
+            "count": 24615,
+            "mean_predicted": 0.5506,
+            "observed_win_rate": 0.5602
+          },
+          {
+            "bin": "0.6-0.7",
+            "count": 21693,
+            "mean_predicted": 0.6491,
+            "observed_win_rate": 0.6544
+          },
+          {
+            "bin": "0.7-0.8",
+            "count": 17796,
+            "mean_predicted": 0.7472,
+            "observed_win_rate": 0.7638
+          },
+          {
+            "bin": "0.8-0.9",
+            "count": 12636,
+            "mean_predicted": 0.8476,
+            "observed_win_rate": 0.8214
+          },
+          {
+            "bin": "0.9-1.0",
+            "count": 21139,
+            "mean_predicted": 0.9645,
+            "observed_win_rate": 0.9515
+          }
+        ]
+      },
+      "test": {
+        "accuracy": 0.7466,
+        "log_loss": 0.4848,
+        "brier_score": 0.1623,
+        "expected_calibration_error": 0.0148,
+        "reliability_table": [
+          {
+            "bin": "0.0-0.1",
+            "count": 33208,
+            "mean_predicted": 0.0227,
+            "observed_win_rate": 0.0419
+          },
+          {
+            "bin": "0.1-0.2",
+            "count": 13318,
+            "mean_predicted": 0.1494,
+            "observed_win_rate": 0.1543
+          },
+          {
+            "bin": "0.2-0.3",
+            "count": 14064,
+            "mean_predicted": 0.2509,
+            "observed_win_rate": 0.2764
+          },
+          {
+            "bin": "0.3-0.4",
+            "count": 17007,
+            "mean_predicted": 0.3497,
+            "observed_win_rate": 0.3512
+          },
+          {
+            "bin": "0.4-0.5",
+            "count": 21173,
+            "mean_predicted": 0.4523,
+            "observed_win_rate": 0.4646
+          },
+          {
+            "bin": "0.5-0.6",
+            "count": 23704,
+            "mean_predicted": 0.5511,
+            "observed_win_rate": 0.5404
+          },
+          {
+            "bin": "0.6-0.7",
+            "count": 21674,
+            "mean_predicted": 0.6492,
+            "observed_win_rate": 0.6185
+          },
+          {
+            "bin": "0.7-0.8",
+            "count": 18325,
+            "mean_predicted": 0.7472,
+            "observed_win_rate": 0.7393
+          },
+          {
+            "bin": "0.8-0.9",
+            "count": 13364,
+            "mean_predicted": 0.8469,
+            "observed_win_rate": 0.8661
+          },
+          {
+            "bin": "0.9-1.0",
+            "count": 20912,
+            "mean_predicted": 0.9645,
+            "observed_win_rate": 0.9528
+          }
+        ]
+      }
+    }
+  },
+  "limitations": [
+    "Trained on historical T20 matches only; the demo simulator produces unrealistic states that the model has not seen.",
+    "Predicts the batting side's chance; the bowling side's chance is 1 minus it.",
+    "Does not use players, venue, toss, pitch or weather.",
+    "Rows are every delivery, so early-innings states are heavily weighted toward matches with long innings.",
+    "Matches shortened by rain (DLS) are not special-cased; their targets may be wrong.",
+    "Super overs are not modelled.",
+    "Probabilities are estimates, not guarantees."
+  ]
+}
