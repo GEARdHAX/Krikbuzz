@@ -5,6 +5,7 @@ export interface AiGenerateOptions {
 
 export interface AiProvider {
   name: string;
+  model?: string;
   generateText(prompt: string, options?: AiGenerateOptions): Promise<string>;
 }
 

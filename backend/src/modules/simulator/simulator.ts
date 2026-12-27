@@ -157,7 +157,20 @@ function generateDeliveryOutcome(randomValue = Math.random()): DeliveryOutcome {
  * Generates, persists (with OutboxEvent), and emits a single delivery.
  * Recovers sequence and match state directly from the database so restarts never lose order.
  */
-export async function simulateNextBall(
+// Balls are written one at a time in this process, so a manual ball and a tick never read the same sequence number.
+// shortcut: lock covers one process only, upgrade to a database lock or a single writer if two instances run.
+let ballQueue: Promise<unknown> = Promise.resolve();
+
+export function simulateNextBall(
+  matchId: string,
+  forcedOutcome?: DeliveryOutcome
+): Promise<SimulatedDeliveryEvent> {
+  const run = ballQueue.then(() => simulateBallUnlocked(matchId, forcedOutcome));
+  ballQueue = run.catch(() => undefined);
+  return run;
+}
+
+async function simulateBallUnlocked(
   matchId: string,
   forcedOutcome?: DeliveryOutcome
 ): Promise<SimulatedDeliveryEvent> {
@@ -270,6 +283,8 @@ export async function simulateNextBall(
   });
 
   ballEventEmitter.emit("ball", event);
+  // With a shared bus, the gateway receives balls only through the bus, so publish here.
+  ballPublisher?.(event).catch((error) => console.error("Ball publish failed:", error));
 
   // An innings summary is a background job. If it fails, the live feed is unaffected.
   if (completedInnings !== null) {
@@ -307,6 +322,13 @@ async function scoreFinishedOver(matchId: string, innings: number, over: number)
     // shortcut: a failed scoring is logged and not retried, upgrade to a BullMQ retry job once workers run
     console.error(`Failed to score over ${over} of match ${matchId}:`, error);
   }
+}
+
+// Set at startup when REDIS_PUBSUB is on. Null means balls reach clients through the in-process emitter only.
+let ballPublisher: ((event: SimulatedDeliveryEvent) => Promise<void>) | null = null;
+
+export function setBallPublisher(publish: ((event: SimulatedDeliveryEvent) => Promise<void>) | null): void {
+  ballPublisher = publish;
 }
 
 export class MatchSimulator {

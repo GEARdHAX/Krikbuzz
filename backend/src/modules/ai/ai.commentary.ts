@@ -1,7 +1,10 @@
 import { EventEmitter } from "node:events";
 import { prisma } from "../../config/db.js";
 import type { ExtraType } from "../matches/scoreboard.js";
-import { getAiProvider, withAiTimeout, type AiProvider } from "./ai.provider.js";
+import { withAiTimeout, type AiProvider } from "./ai.provider.js";
+import { pickSummaryProvider } from "./ai.providers.js";
+import { logAiUsage } from "./ai.usage.js";
+import { env } from "../../config/env.js";
 
 export interface BallCommentaryInput {
   id: string;
@@ -88,7 +91,8 @@ export async function generateAndSaveCommentary(
     };
   }
 
-  const provider = overrideProvider !== undefined ? overrideProvider : getAiProvider();
+  // Off by default: a model call per ball uses provider quota quickly. Templates are the fallback.
+  const provider = overrideProvider !== undefined ? overrideProvider : env.COMMENTARY_AI === "true" ? pickSummaryProvider() : null;
   let commentaryText = generateDeterministicCommentary(ball);
 
   if (provider) {
@@ -102,12 +106,16 @@ export async function generateAndSaveCommentary(
     ].join("\n");
 
     try {
+      const started = Date.now();
       const generated = await withAiTimeout(provider.generateText(prompt), 2000);
+      logAiUsage({ feature: "COMMENTARY", matchId: ball.matchId, provider: provider.name, model: provider.model, latencyMs: Date.now() - started, status: "SUCCESS" });
       const cleaned = generated.trim();
       if (cleaned.length > 0 && cleaned.length <= 240) {
         commentaryText = cleaned;
       }
-    } catch {
+    } catch (error) {
+      const timedOut = error instanceof Error && error.message.includes("timed out");
+      logAiUsage({ feature: "COMMENTARY", matchId: ball.matchId, provider: provider.name, model: provider.model, latencyMs: 2000, status: timedOut ? "TIMEOUT" : "FAILED" });
       // Safe deterministic fallback if AI provider fails or times out.
       commentaryText = generateDeterministicCommentary(ball);
     }

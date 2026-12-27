@@ -3,6 +3,7 @@ import { prisma } from "../../config/db.js";
 import { calculateRunRate, formatOvers } from "../matches/scoreboard.js";
 import { withAiTimeout, type AiProvider } from "./ai.provider.js";
 import { pickSummaryProvider } from "./ai.providers.js";
+import { logAiUsage } from "./ai.usage.js";
 import { env } from "../../config/env.js";
 
 export interface InningsSummary {
@@ -106,8 +107,10 @@ export async function generateInningsSummary(
       `Boundaries: ${boundaries}`,
     ].join("\n");
 
+    const started = Date.now();
     try {
       const text = await withAiTimeout(provider.generateText(prompt), 6000);
+      logAiUsage({ feature: "INNINGS_SUMMARY", matchId, provider: provider.name, model: provider.model, latencyMs: Date.now() - started, status: "SUCCESS" });
       const lines = text
         .split("\n")
         .map((line) => line.replace(/^[-*\d.]+\s*/, "").trim())
@@ -115,7 +118,9 @@ export async function generateInningsSummary(
       if (lines.length >= 3) {
         highlights = [lines[0], lines[1], lines[2]];
       }
-    } catch {
+    } catch (error) {
+      const timedOut = error instanceof Error && error.message.includes("timed out");
+      logAiUsage({ feature: "INNINGS_SUMMARY", matchId, provider: provider.name, model: provider.model, latencyMs: Date.now() - started, status: timedOut ? "TIMEOUT" : "FAILED" });
       highlights = deterministicHighlights;
     }
   }

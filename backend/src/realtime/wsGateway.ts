@@ -12,7 +12,7 @@ import {
 } from "../modules/simulator/simulator.js";
 import type { PubSubBus } from "./pubsub.js";
 
-const BALL_CHANNEL = "krikbuzz:ball";
+export const BALL_CHANNEL = "krikbuzz:ball";
 
 const HEARTBEAT_INTERVAL_MS = 30_000;
 const MAX_BUFFERED_AMOUNT_BYTES = 1_024 * 1_024; // 1 MB backpressure limit

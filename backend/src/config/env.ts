@@ -15,6 +15,10 @@ const envSchema = z.object({
   ADMIN_NAME: z.string().min(1).default("Krikbuzz Admin"),
   // Off by default so the free AI quota is not spent on every finished innings.
   INNINGS_SUMMARY_AI: z.enum(["true", "false"]).default("false"),
+  COMMENTARY_AI: z.enum(["true", "false"]).default("false"),
+  SIMULATOR_ENABLED: z.enum(["true", "false"]).default("true"),
+  REDIS_PUBSUB: z.enum(["true", "false"]).default("false"),
+  REDIS_URL: z.string().optional(),
   // Each key is optional. The summary uses the first one that is set: Groq, OpenRouter, then Gemini.
   GROQ_API_KEY: z.string().optional(),
   OPENROUTER_API_KEY: z.string().optional(),

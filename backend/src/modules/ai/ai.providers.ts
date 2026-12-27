@@ -11,6 +11,7 @@ const CALL_TIMEOUT_MS = 6000;
 export function openAiStyleProvider(name: string, url: string, apiKey: string, model: string, extraHeaders: Record<string, string> = {}): AiProvider {
   return {
     name,
+    model,
     async generateText(prompt) {
       const response = await fetch(url, {
         method: "POST",
@@ -31,6 +32,7 @@ export function geminiProvider(apiKey: string): AiProvider {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
   return {
     name: "gemini",
+    model: GEMINI_MODEL,
     async generateText(prompt) {
       const response = await fetch(url, {
         method: "POST",
