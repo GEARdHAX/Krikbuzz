@@ -1,3 +1,22 @@
+# Ignore everything except the project files listed below
+*
+!/.gitignore
+!/.env.example
+!/README.md
+!/docker-compose.yml
+!/backend/
+!/backend/**
+!/frontend/
+!/frontend/**
+!/tests/
+!/tests/**
+!/load/
+!/load/**
+!/ml/
+!/ml/**
+# Raw training data is large and downloaded from Cricsheet; the trained model is committed.
+/ml/data/
+
 # Dependencies
 node_modules/
 
@@ -24,3 +43,5 @@ coverage/
 Thumbs.db
 .vscode/
 .idea/
+# Added by code-review-graph
+.code-review-graph/

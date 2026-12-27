@@ -13,7 +13,11 @@
     "test:m1": "vitest run ../tests/M1",
     "test:m2": "vitest run ../tests/M2",
     "test:m3": "vitest run ../tests/M3",
-    "test:m4": "vitest run ../tests/M4"
+    "test:m4": "vitest run ../tests/M4",
+    "test:m5": "vitest run ../tests/M5",
+    "test:m6": "vitest run ../tests/M6",
+    "test:g1": "vitest run ../tests/G1",
+    "test:g2": "vitest run ../tests/G2"
   },
   "dependencies": {
     "@prisma/client": "^5.22.0",
@@ -22,6 +26,8 @@
     "dotenv": "^16.4.7",
     "express": "^4.21.1",
     "jsonwebtoken": "^9.0.2",
+    "onnxruntime-node": "^1.31.1",
+    "web-push": "^3.6.7",
     "ws": "^8.23.4",
     "zod": "^3.23.8"
   },
@@ -32,6 +38,7 @@
     "@types/jsonwebtoken": "^9.0.7",
     "@types/node": "^22.10.1",
     "@types/supertest": "^6.0.2",
+    "@types/web-push": "^3.6.4",
     "@types/ws": "^8.18.2",
     "prisma": "^5.22.0",
     "supertest": "^7.0.0",
