@@ -3,7 +3,7 @@ import { prisma } from "../../config/db.js";
 import type { ExtraType } from "../matches/scoreboard.js";
 import { withAiTimeout, type AiProvider } from "./ai.provider.js";
 import { pickSummaryProvider } from "./ai.providers.js";
-import { logAiUsage } from "./ai.usage.js";
+import { logAiUsage, recordAiCacheHit } from "./ai.usage.js";
 import { env } from "../../config/env.js";
 
 export interface BallCommentaryInput {
@@ -82,6 +82,7 @@ export async function generateAndSaveCommentary(
 ): Promise<CommentaryEvent> {
   const cached = generatedCommentaryByBall.get(ball.id);
   if (cached) {
+    recordAiCacheHit("COMMENTARY");
     return {
       type: "commentary",
       matchId: ball.matchId,

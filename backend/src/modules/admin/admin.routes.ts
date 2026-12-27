@@ -2,6 +2,7 @@ import { Router, type NextFunction, type Request, type Response } from "express"
 import { prisma } from "../../config/db.js";
 import { requireAuth, requireRole } from "../../middleware/auth.js";
 import { formatOvers } from "../matches/scoreboard.js";
+import { getAiUsageSnapshot } from "../ai/ai.usage.js";
 
 export interface AdminDeps {
   getWsClientCount?: () => number;
@@ -33,6 +34,7 @@ export function createAdminRouter(deps: AdminDeps): Router {
         api: "ok",
         database,
         websocket: { clients: deps.getWsClientCount?.() ?? null },
+        ai: getAiUsageSnapshot(),
         simulator: { running: deps.isSimulatorRunning?.() ?? null, matchId: "demo" },
         demoMatch: match
           ? {

@@ -93,6 +93,7 @@ describe("Admin — status", () => {
       database: "ok",
       websocket: { clients: 3 },
       simulator: { running: true, matchId: "demo" },
+      ai: expect.any(Array),
       demoMatch: {
         battingTeam: "AUS",
         score: "29/2",

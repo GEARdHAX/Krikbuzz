@@ -21,6 +21,15 @@ interface AdminStatus {
   database: "ok" | "error";
   websocket: { clients: number | null };
   simulator: { running: boolean | null; matchId: string };
+  ai: Array<{
+    feature: string;
+    requests: number;
+    success: number;
+    failed: number;
+    timeout: number;
+    cacheHits: number;
+    avgLatencyMs: number | null;
+  }>;
   demoMatch: {
     battingTeam: string;
     score: string;
@@ -165,9 +174,39 @@ export function AdminPage() {
 
       <section className="space-y-2 rounded-lg border border-line bg-card p-4" aria-labelledby="ai-heading">
         <h2 id="ai-heading" className="text-base font-semibold text-ink">AI monitoring</h2>
-        <p className="text-sm text-muted-text">
-          Not available. The app does not record AI request counts, token usage, cache hits or cost yet.
-        </p>
+        <p className="text-xs text-muted-text">Since the server last restarted. Token counts and cost are not recorded.</p>
+        {statusQuery.data?.ai.length ? (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="text-left text-muted-text">
+                <tr>
+                  <th className="py-1 pr-3 font-medium">Feature</th>
+                  <th className="py-1 pr-3 font-medium">Requests</th>
+                  <th className="py-1 pr-3 font-medium">OK</th>
+                  <th className="py-1 pr-3 font-medium">Failed</th>
+                  <th className="py-1 pr-3 font-medium">Timeout</th>
+                  <th className="py-1 pr-3 font-medium">Cache hits</th>
+                  <th className="py-1 font-medium">Avg ms</th>
+                </tr>
+              </thead>
+              <tbody>
+                {statusQuery.data.ai.map((row) => (
+                  <tr key={row.feature} className="border-t border-line">
+                    <td className="py-1 pr-3">{row.feature}</td>
+                    <td className="py-1 pr-3">{row.requests}</td>
+                    <td className="py-1 pr-3">{row.success}</td>
+                    <td className="py-1 pr-3">{row.failed}</td>
+                    <td className="py-1 pr-3">{row.timeout}</td>
+                    <td className="py-1 pr-3">{row.cacheHits}</td>
+                    <td className="py-1">{row.avgLatencyMs ?? "-"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="text-sm text-muted-text">No AI calls yet since the last restart.</p>
+        )}
       </section>
 
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>

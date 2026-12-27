@@ -46,7 +46,7 @@ Status is marked as **Implemented** only where the code and tests exist in this 
 
 ### AI Commentary: Partially implemented
 
-- The commentary module can call an AI provider, but no provider is registered at startup, so the templates are used.
+- Per-ball AI commentary is not wired into the simulator yet. The generator exists in `backend/src/modules/ai/ai.commentary.ts`, but nothing calls it, so the template line is always shown.
 - The AI-written path has a deterministic fallback, and each delivery's commentary is cached by ball ID.
 
 ### Innings Summary: Implemented, model call off by default
@@ -88,7 +88,7 @@ Status is marked as **Implemented** only where the code and tests exist in this 
 - Route `/admin`, for admin accounts only. The backend checks the role on every admin request.
 - Match control: demo score, simulator state, and a confirmed **Simulate next ball** action.
 - System health: API, database, WebSocket client count and simulator state.
-- Recent match events, and an AI monitoring section that states metrics are not recorded.
+- Recent match events, and an AI monitoring table: requests, outcomes, cache hits and average latency per feature since the last restart. Token counts and cost are not recorded.
 
 ## How It Works
 
@@ -140,7 +140,7 @@ Ask the Match makes no AI calls. See [AI Intelligence](#ai-intelligence).
 | Vitest, Supertest, Playwright, axe | Tests | `tests/` |
 | Docker Compose | Local PostgreSQL and Redis containers | `docker-compose.yml` |
 
-Redis is listed in `docker-compose.yml` and `.env.example`, but the running code does not connect to it. The in-memory Pub/Sub bus (`backend/src/realtime/pubsub.ts`) matches a Redis-style contract, and the Redis adapter is not implemented yet.
+Redis Pub/Sub is optional. Set `REDIS_URL` and `REDIS_PUBSUB=true` to fan out balls across backend instances. With one instance, the in-memory bus (`backend/src/realtime/pubsub.ts`) is enough. The Redis bus is in `backend/src/realtime/redisPubSub.ts`.
 
 ## Project Architecture
 
@@ -187,7 +187,7 @@ Krikbuzz/
 - Node.js 22
 - npm
 - PostgreSQL 16 (local, or the included Docker Compose service)
-- Redis is not required. It is not used by the running code.
+- Redis is optional. It is used only when `REDIS_PUBSUB=true`.
 
 ### 1. Start PostgreSQL (optional, with Docker)
 
@@ -236,7 +236,10 @@ Values in `.env.example` are placeholders. Keep real values out of version contr
 | `NODE_ENV` | `development`, `test` or `production`. | No |
 | `CLIENT_URL` | Frontend origin allowed by CORS. Default `http://localhost:5173`. | No |
 | `DATABASE_URL` | PostgreSQL connection string used by Prisma. | Yes |
-| `REDIS_URL` | Listed in the template. Not read by the running code. | No |
+| `REDIS_URL` | Redis connection for Pub/Sub. Used only when `REDIS_PUBSUB=true`. | No |
+| `REDIS_PUBSUB` | `true` to share balls across instances through Redis. Default `false`. | No |
+| `SIMULATOR_ENABLED` | `false` on any instance that should not write balls. Default `true`. | No |
+| `COMMENTARY_AI` | Reserved. Has no effect until per-ball AI commentary is wired into the simulator. Default `false`. | No |
 | `JWT_SECRET` | Secret used to sign login tokens. At least 16 characters. | Yes |
 | `JWT_EXPIRES_IN` | Token lifetime, for example `7d`. | No |
 | `ADMIN_EMAIL` | Email of the admin user created by the seed script. | No |
@@ -275,8 +278,8 @@ Variables are read at build time. Only `VITE_`-prefixed variables reach the brow
 - **Deterministic Ask the Match.** Questions are matched to intents by keyword, and answers are built from stored balls and match totals. No model is called.
 - **Grounded answers only.** Unsupported questions receive a refusal.
 - **Innings summary.** Built from stored deliveries. A model is called only if `INNINGS_SUMMARY_AI=true` and a key is set. It has a 6-second timeout, and the deterministic highlights are used if the call fails.
-- **Commentary fallback.** Templates are used whenever no provider is registered or a call fails.
-- **AI usage log.** Each model call writes one JSON line: feature, match, provider, model, latency and status. Prompts, responses and keys are never logged. Token counts are not recorded, because the providers in use don't return them to this code.
+- **Commentary fallback.** Templates are used whenever `COMMENTARY_AI` is off, no provider is set, or a call fails.
+- **AI usage log.** Each model call writes one JSON line: feature, match, provider, model, latency and status. Prompts, responses and keys are never logged. Token counts are not recorded, because the providers in use don't return them to this code. The admin page shows request, outcome, cache-hit and latency counters since the last restart.
 
 ### Logs
 
@@ -290,9 +293,9 @@ AI lines appear only when a model call happens, which needs `INNINGS_SUMMARY_AI=
 **Planned, not implemented:**
 
 - LLM answers for open-ended questions such as "why is momentum changing?".
-- Caching and request coalescing for model calls.
+- Request coalescing for model calls, and caching beyond commentary (commentary is already cached by ball ID).
 - Per-user and per-match limits on AI calls.
-- Token counts, cost estimates and a usage dashboard.
+- Token counts, cost estimates and persistent usage history.
 - Guardrails on model output (validation against stored data).
 
 ## API Reference
@@ -369,6 +372,8 @@ Things to consider before a public deployment:
 - Win probability
 - Wicket push alerts (in-memory)
 - Offline shell
+- Admin dashboard with AI call counters since restart
+- Optional Redis Pub/Sub for ball fan-out across instances (tested with two gateways; not load-tested on two live instances)
 - Innings summary with optional model call
 - Ask the Match phrasing variants and incomplete-question handling
 
@@ -378,10 +383,10 @@ Things to consider before a public deployment:
 
 **Planned**
 
-- Redis Pub/Sub for multi-instance WebSocket delivery
+- Load test with a second backend instance behind Redis Pub/Sub
 - Model-based answers for open-ended questions, with caching and call limits
 - Persistent push subscriptions
-- AI usage and cost monitoring
+- AI cost estimates and persistent usage history
 
 ## Contributing
 
