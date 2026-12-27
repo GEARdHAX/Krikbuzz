@@ -10,17 +10,16 @@ export function LeaderboardPage() {
   });
 
   const entries = data?.leaderboard ?? [];
+  const leader = entries.find((entry) => entry.rank === 1);
 
   return (
     <div className="space-y-5">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight text-ink">Leaderboard</h1>
-        <p className="mt-1 text-sm text-neutral-600">
-          Ranked prediction points for the live demo match.
-        </p>
+        <p className="mt-1 text-sm text-muted-text">Ranked prediction points for the live demo match.</p>
       </div>
 
-      {isLoading && <div className="h-40 animate-pulse rounded-lg border border-line bg-white" />}
+      {isLoading && <div className="h-40 rounded-lg border border-line bg-card" />}
 
       {isError && (
         <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
@@ -28,34 +27,53 @@ export function LeaderboardPage() {
         </div>
       )}
 
-      {!isLoading && !isError && (
-        <div className="divide-y divide-line rounded-lg border border-line bg-white">
+      {!isLoading && !isError && leader && (
+        <p className="text-sm text-muted-text">
+          Current leader: <span className="font-semibold text-ink">{leader.name}</span>
+        </p>
+      )}
+
+      {!isLoading && !isError && entries.length === 0 && (
+        <p className="rounded-lg border border-line bg-card p-6 text-center text-sm text-muted-text">
+          No scored predictions yet. Make a prediction in the Match Centre!
+        </p>
+      )}
+
+      {!isLoading && !isError && entries.length > 0 && (
+        <ol aria-label="Leaderboard standings" className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-card">
           {entries.map((entry) => (
-            <div key={entry.userId} className="flex items-center justify-between gap-3 px-4 py-3">
-              <div className="flex min-w-0 items-center gap-3">
-                <span
-                  className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full tabular-nums text-xs font-semibold ${
-                    entry.rank === 1
-                      ? "bg-primary text-white"
-                      : "bg-canvas text-neutral-700"
-                  }`}
-                >
-                  {entry.rank}
-                </span>
-                <span className="truncate font-medium text-ink">{entry.name}</span>
-              </div>
-              <span className="tabular-nums text-sm font-semibold text-ink">
-                {entry.points} pts
-              </span>
-            </div>
+            <LeaderboardRow key={entry.userId} entry={entry} />
           ))}
-          {entries.length === 0 && (
-            <p className="p-6 text-center text-sm text-neutral-500">
-              No scored predictions yet. Make a prediction in the Match Centre!
-            </p>
-          )}
-        </div>
+        </ol>
       )}
     </div>
+  );
+}
+
+// One row. The first place gets a green accent so the leader stands out.
+function LeaderboardRow({ entry }: { entry: LeaderboardEntry }) {
+  const isLeader = entry.rank === 1;
+
+  return (
+    <li
+      className={`flex w-full items-center justify-between gap-3 px-4 py-3 ${
+        isLeader ? "border-l-4 border-l-primary bg-primary/5" : ""
+      }`}
+    >
+      <div className="flex min-w-0 items-center gap-3">
+        <span
+          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums ${
+            isLeader ? "bg-primary text-canvas" : "bg-muted text-ink"
+          }`}
+        >
+          {entry.rank}
+        </span>
+        <span className="truncate font-medium text-ink">{entry.name}</span>
+      </div>
+      <span className="flex items-baseline gap-1 tabular-nums text-sm font-semibold text-ink">
+        {entry.points}
+        <span className="text-ink">pts</span>
+      </span>
+    </li>
   );
 }

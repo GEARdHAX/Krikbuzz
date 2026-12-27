@@ -5,7 +5,7 @@ import { cn } from "../../lib/utils";
 const alertVariants = cva("rounded-lg border p-4 text-sm", {
   variants: {
     variant: {
-      default: "border-line bg-white text-ink",
+      default: "border-line bg-card text-ink",
       destructive: "border-red-200 bg-red-50 text-red-700",
     },
   },

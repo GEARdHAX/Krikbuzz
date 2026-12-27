@@ -1,0 +1,52 @@
+{
+  "name": "krikbuzz-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "test:m7": "npm run test:m7:unit && npm run test:m7:browser && npm run typecheck:m7",
+    "test:m7:unit": "vitest run --config vitest.config.ts",
+    "test:m7:browser": "playwright test --config playwright.config.ts",
+    "typecheck:m7": "tsc -p ../tests/M7/tsconfig.json"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^6.0.0",
+    "@hookform/resolvers": "^7.0.29",
+    "@radix-ui/react-label": "^2.1.21",
+    "@radix-ui/react-slot": "^1.5.4",
+    "@tanstack/react-query": "^5.62.7",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "gsap": "^3.15.1",
+    "lucide-react": "^0.468.0",
+    "motion": "^12.43.0",
+    "radix-ui": "^1.9.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-hook-form": "^7.94.0",
+    "react-router-dom": "^7.0.2",
+    "sonner": "^2.0.8",
+    "tailwind-merge": "^3.7.3",
+    "uplot": "^1.6.32",
+    "zod": "^4.6.7",
+    "zustand": "^5.0.2"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
+    "@tailwindcss/vite": "^4.0.0",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@types/react": "^18.3.17",
+    "@types/react-dom": "^18.3.5",
+    "@vitejs/plugin-react": "^4.3.4",
+    "jsdom": "^25.0.1",
+    "tailwindcss": "^4.0.0",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.5",
+    "vitest": "^2.1.9"
+  }
+}

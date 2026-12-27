@@ -1,20 +1,67 @@
 @import "tailwindcss";
 
+/*
+  Dark-mode-only design tokens for Krikbuzz Live.
+  #22a365 on #0b0d0c is ~6.4:1 contrast (WCAG AA/AAA for text).
+*/
 @theme {
-  /* Darkened from the spec's #168A43: that shade fails WCAG AA contrast (4.4:1) for text on white. */
-  --color-primary: #127a3b;
-  --color-ink: #171b20;
-  --color-canvas: #fafaf8;
-  --color-line: #e5e7eb;
+  --color-black: #050606;
+  --color-deep-black: #020303;
+  --color-primary: #22a365;
+  --color-primary-bright: #34c77b;
+  --color-ink: #f3f4f6;
+  --color-muted-text: #9ca3af;
+  --color-canvas: #0b0d0c;
+  --color-card: #121514;
+  --color-muted: #181c1a;
+  --color-line: #232826;
+
+  --font-sans: "Inter Variable", "Inter", system-ui, -apple-system, sans-serif;
+}
+
+:root {
+  color-scheme: dark;
 }
 
 body {
-  font-family: "Inter", system-ui, -apple-system, sans-serif;
+  font-family: var(--font-sans);
   background-color: var(--color-canvas);
   color: var(--color-ink);
   overflow-x: hidden;
 }
 
+/* Dark-mode safety overrides for any legacy light utility classes. */
+.bg-white {
+  background-color: var(--color-card);
+}
+.bg-white\/95 {
+  background-color: rgb(18 21 20 / 0.92);
+}
+.bg-\[\#FAFAF8\] {
+  background-color: var(--color-canvas);
+}
+.border-\[\#E5E7EB\] {
+  border-color: var(--color-line);
+}
+.divide-\[\#E5E7EB\] > :not(:first-child) {
+  border-color: var(--color-line);
+}
+.text-\[\#171B20\] {
+  color: var(--color-ink);
+}
+.text-neutral-600,
+.text-neutral-500,
+.text-neutral-700 {
+  color: var(--color-muted-text);
+}
+.hover\:text-\[\#171B20\]:hover {
+  color: var(--color-ink);
+}
+.hover\:bg-\[\#FAFAF8\]:hover {
+  background-color: var(--color-muted);
+}
+
+/* Scores and statistics line up in columns. */
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }

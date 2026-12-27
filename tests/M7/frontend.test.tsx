@@ -110,6 +110,14 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+// The score digits are animated by CountUp, so match on the whole scoreboard text.
+// That text also contains CountUp's hidden copy, so this checks that the score appears, not that it is unique.
+async function expectScore(score: string) {
+  await waitFor(() => {
+    expect(screen.getByLabelText("Scoreboard").textContent).toContain(score);
+  });
+}
+
 describe("M7 — app shell", () => {
   it("renders the main app with navigation", async () => {
     mockApi({ "/api/matches": { matches: [demoMatch] } });
@@ -127,7 +135,8 @@ describe("M7 — app shell", () => {
     mockApi({ "/api/matches": { matches: [demoMatch] } });
     renderAt("/");
 
-    expect(await screen.findByText("IND vs AUS")).toBeTruthy();
+    expect(await screen.findByText("IND")).toBeTruthy();
+    expect(screen.getByText("AUS")).toBeTruthy();
     expect(screen.getByText("42/1")).toBeTruthy();
   });
 });
@@ -140,8 +149,9 @@ describe("M7 — match centre", () => {
     });
     renderAt("/matches/demo");
 
-    expect(await screen.findByText("42/1")).toBeTruthy();
-    expect(screen.getByRole("tablist", { name: "Match centre tabs" })).toBeTruthy();
+    await expectScore("42/1");
+    expect(screen.queryByRole("tablist")).toBeNull();
+    expect(screen.getByRole("heading", { name: "Scorecard" })).toBeTruthy();
   });
 
   it("shows an error state when the match cannot be loaded", async () => {
@@ -159,7 +169,7 @@ describe("M7 — match centre", () => {
       "/api/matches/demo/balls?since=0": { balls: [makeBall(12)] },
     });
     renderAt("/matches/demo");
-    await screen.findByText("42/1");
+    await expectScore("42/1");
 
     const socket = FakeSocket.instances[0];
     await act(async () => {
@@ -172,7 +182,7 @@ describe("M7 — match centre", () => {
       });
     });
 
-    expect(await screen.findByText("48/1")).toBeTruthy();
+    await expectScore("48/1");
   });
 });
 
@@ -188,7 +198,7 @@ describe("M7 — predictions", () => {
       "/api/matches/demo/predictions": { prediction: {} },
     });
     renderAt("/matches/demo");
-    await screen.findByText("42/1");
+    await expectScore("42/1");
 
     fireEvent.click(screen.getByRole("button", { name: "Predict" }));
     fireEvent.click(screen.getByRole("button", { name: "6-10" }));
@@ -216,7 +226,7 @@ describe("M7 — predictions", () => {
       "/api/matches/demo/balls?since=0": { balls: [] },
     });
     renderAt("/matches/demo");
-    await screen.findByText("42/1");
+    await expectScore("42/1");
 
     fireEvent.click(screen.getByRole("button", { name: "Predict" }));
 
@@ -239,7 +249,7 @@ describe("M7 — fan chat", () => {
       "/api/matches/demo/chat": { messages: [] },
     });
     renderAt("/matches/demo");
-    await screen.findByText("42/1");
+    await expectScore("42/1");
 
     fireEvent.click(screen.getByRole("button", { name: "Chat" }));
     const input = await screen.findByLabelText("Chat message");
@@ -263,7 +273,7 @@ describe("M7 — Ask the Match", () => {
       "/api/matches/demo/ask": { answer: "Rohit Sharma has the most runs." },
     });
     renderAt("/matches/demo");
-    await screen.findByText("42/1");
+    await expectScore("42/1");
 
     fireEvent.click(screen.getByRole("button", { name: "Ask" }));
     fireEvent.click(await screen.findByRole("button", { name: "Who is the top scorer?" }));
@@ -277,7 +287,7 @@ describe("M7 — Ask the Match", () => {
       "/api/matches/demo/balls?since=0": { balls: [] },
     });
     renderAt("/matches/demo");
-    await screen.findByText("42/1");
+    await expectScore("42/1");
 
     fireEvent.click(screen.getByRole("button", { name: "Ask" }));
 
@@ -294,8 +304,12 @@ describe("M7 — leaderboard", () => {
     });
     renderAt("/leaderboard");
 
-    expect(await screen.findByText("Asha")).toBeTruthy();
-    expect(screen.getByText("13 pts")).toBeTruthy();
+    await screen.findAllByText("Asha");
+    // Points count up with CountUp, so check the row text instead of one exact text node.
+    // The row is the element that holds the name and the points.
+    const leaderRow = screen.getAllByText("Asha").at(-1)?.closest(".justify-between") ?? null;
+    expect(leaderRow?.textContent).toContain("pts");
+    expect(leaderRow?.textContent).toContain("13");
   });
 });
 
@@ -309,7 +323,7 @@ describe("M7 — live chat and validation", () => {
       "/api/matches/demo/chat": { messages: [] },
     });
     renderAt("/matches/demo");
-    await screen.findByText("42/1");
+    await expectScore("42/1");
 
     fireEvent.click(screen.getByRole("button", { name: "Chat" }));
     await screen.findByText("No messages yet. Say hello!");
@@ -342,7 +356,7 @@ describe("M7 — live chat and validation", () => {
       "/api/matches/demo/chat": { messages: [] },
     });
     renderAt("/matches/demo");
-    await screen.findByText("42/1");
+    await expectScore("42/1");
 
     fireEvent.click(screen.getByRole("button", { name: "Chat" }));
     const input = await screen.findByLabelText("Chat message");
@@ -366,7 +380,7 @@ describe("M7 — live chat and validation", () => {
       return { messages: [] } as never;
     });
     renderAt("/matches/demo");
-    await screen.findByText("42/1");
+    await expectScore("42/1");
 
     fireEvent.click(screen.getByRole("button", { name: "Chat" }));
     const input = await screen.findByLabelText("Chat message");
@@ -384,7 +398,7 @@ describe("M7 — live chat and validation", () => {
       "/api/matches/demo/predictions": { prediction: {} },
     });
     renderAt("/matches/demo");
-    await screen.findByText("42/1");
+    await expectScore("42/1");
 
     fireEvent.click(screen.getByRole("button", { name: "Predict" }));
     fireEvent.click(screen.getByRole("button", { name: "6-10" }));

@@ -43,7 +43,7 @@ export function PredictionPanel({ matchId, innings, overIndex, signedIn }: Predi
   });
 
   return (
-    <section className="space-y-3 rounded-lg border border-line bg-white p-4" aria-labelledby="prediction-heading">
+    <section className="space-y-3 rounded-lg border border-line bg-card p-4" aria-labelledby="prediction-heading">
       <h2 id="prediction-heading" className="text-base font-semibold text-ink">
         Over {overNumber} prediction
       </h2>
@@ -57,6 +57,7 @@ export function PredictionPanel({ matchId, innings, overIndex, signedIn }: Predi
             aria-pressed={selectedBucket === bucket}
             disabled={!signedIn || predictionMutation.isPending}
             onClick={() => predictionMutation.mutate(bucket)}
+            className="w-full"
           >
             {bucket}
           </Button>

@@ -19,10 +19,13 @@ const sharedPackages = [
 export default defineConfig({
   plugins: [react()],
   resolve: {
-    alias: sharedPackages.map((name) => ({
-      find: name,
-      replacement: path.join(frontendModules, name),
-    })),
+    alias: [
+      { find: "@", replacement: path.resolve(frontendDir, "src") },
+      ...sharedPackages.map((name) => ({
+        find: name,
+        replacement: path.join(frontendModules, name),
+      })),
+    ],
   },
   // Let the dev server read the tests/ folder, which sits outside this app.
   server: {
@@ -31,6 +34,7 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     globals: true,
-    include: ["../tests/M7/**/*.test.tsx"],
+    include: ["../tests/M7/**/*.test.{ts,tsx}"],
+    setupFiles: ["../tests/M7/setup.ts"],
   },
 });

@@ -1,3 +1,4 @@
+import { Loader2 } from "lucide-react";
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
@@ -9,6 +10,17 @@ import { useAuthStore } from "../stores/authStore";
 import { Alert } from "../components/ui/alert";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
+import { Separator } from "../components/ui/separator";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "../components/ui/dialog";
 import { Label } from "../components/ui/label";
 import type { User } from "../types";
 
@@ -83,18 +95,46 @@ export function AuthPage() {
 
   if (user) {
     return (
-      <div className="mx-auto max-w-sm space-y-4 rounded-lg border border-line bg-white p-6">
+      <div className="mx-auto max-w-sm space-y-5 rounded-lg border border-line bg-card p-6">
         <h1 className="text-xl font-semibold text-ink">Profile</h1>
-        <div className="space-y-1 text-sm">
-          <p className="font-medium text-ink">{user.name}</p>
-          <p className="text-neutral-600">{user.email}</p>
-          <p className="inline-block rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
-            {user.role}
-          </p>
-        </div>
-        <Button variant="outline" className="w-full" onClick={clearAuth}>
-          Sign out
-        </Button>
+        <dl className="divide-y divide-line text-sm">
+          <div className="flex items-center justify-between py-2.5">
+            <dt className="text-muted-text">Name</dt>
+            <dd className="font-medium text-ink">{user.name}</dd>
+          </div>
+          <div className="flex items-center justify-between gap-4 py-2.5">
+            <dt className="text-muted-text">Email</dt>
+            <dd className="truncate font-medium text-ink">{user.email}</dd>
+          </div>
+          <div className="flex items-center justify-between py-2.5">
+            <dt className="text-muted-text">Role</dt>
+            <dd>
+              <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-medium text-canvas">{user.role}</span>
+            </dd>
+          </div>
+        </dl>
+        <Separator />
+        <Dialog>
+          <DialogTrigger asChild>
+            <Button variant="outline" className="w-full">
+              Sign out
+            </Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Sign out of Krikbuzz Live?</DialogTitle>
+              <DialogDescription>You can sign back in at any time. Your predictions are kept.</DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <DialogClose asChild>
+                <Button variant="outline">Cancel</Button>
+              </DialogClose>
+              <DialogClose asChild>
+                <Button onClick={clearAuth}>Sign out</Button>
+              </DialogClose>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
     );
   }
@@ -102,7 +142,7 @@ export function AuthPage() {
   const { errors } = form.formState;
 
   return (
-    <div className="mx-auto max-w-sm space-y-5 rounded-lg border border-line bg-white p-6">
+    <div className="mx-auto max-w-sm space-y-5 rounded-lg border border-line bg-card p-6">
       <div>
         <h1 className="text-xl font-semibold text-ink">
           {mode === "login" ? "Sign in" : "Create account"}
@@ -144,6 +184,7 @@ export function AuthPage() {
           <Input
             id="auth-email"
             type="email"
+            spellCheck={false}
             autoComplete="email"
             aria-invalid={errors.email ? "true" : "false"}
             aria-describedby={errors.email ? "auth-email-error" : undefined}
@@ -174,11 +215,16 @@ export function AuthPage() {
         </div>
 
         <Button type="submit" className="w-full" disabled={authMutation.isPending}>
-          {authMutation.isPending
-            ? "Please wait..."
-            : mode === "login"
-            ? "Sign in"
-            : "Create account"}
+          {authMutation.isPending ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              Please wait…
+            </>
+          ) : mode === "login" ? (
+            "Sign in"
+          ) : (
+            "Create account"
+          )}
         </Button>
       </form>
 

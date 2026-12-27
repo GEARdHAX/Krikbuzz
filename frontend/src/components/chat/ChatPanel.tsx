@@ -7,6 +7,7 @@ import { Send } from "lucide-react";
 import { toast } from "sonner";
 import { apiRequest } from "../../lib/api";
 import { Button } from "../ui/button";
+import { ScrollArea } from "../ui/scroll-area";
 import { Input } from "../ui/input";
 import type { ChatMessage } from "../../types";
 
@@ -64,20 +65,21 @@ export function ChatPanel({ matchId, signedIn }: ChatPanelProps) {
   const { errors } = form.formState;
 
   return (
-    <section className="space-y-3 rounded-lg border border-line bg-white p-4" aria-labelledby="chat-heading">
+    <section className="space-y-3 rounded-lg border border-line bg-card p-4" aria-labelledby="chat-heading">
       <h2 id="chat-heading" className="text-base font-semibold text-ink">
         Fan chat
       </h2>
 
-      <div className="max-h-72 space-y-2 overflow-y-auto" role="log" aria-live="polite">
+      <ScrollArea className="h-72 pr-3">
+      <div className="space-y-2" role="log" aria-live="polite">
         {messagesQuery.isError && (
           <p className="text-sm text-red-700">Chat is unavailable right now.</p>
         )}
         {messages.map((message) => (
-          <div key={message.id} className="rounded-md bg-canvas px-3 py-2">
+          <div key={message.id} className="rounded-md bg-muted px-3 py-2">
             <p className="text-xs font-medium text-ink">
               {message.userName}{" "}
-              <time className="font-normal text-neutral-500" dateTime={message.createdAt}>
+              <time className="font-normal text-neutral-600" dateTime={message.createdAt}>
                 {formatTime(message.createdAt)}
               </time>
             </p>
@@ -88,6 +90,7 @@ export function ChatPanel({ matchId, signedIn }: ChatPanelProps) {
           <p className="text-sm text-neutral-500">No messages yet. Say hello!</p>
         )}
       </div>
+      </ScrollArea>
 
       {signedIn ? (
         <form
@@ -98,7 +101,7 @@ export function ChatPanel({ matchId, signedIn }: ChatPanelProps) {
           <div className="flex gap-2">
             <Input
               aria-label="Chat message"
-              placeholder="Write a message..."
+              placeholder="For example: great over, Kohli…"
               aria-invalid={errors.text ? "true" : "false"}
               aria-describedby={errors.text ? "chat-error" : undefined}
               {...form.register("text")}
