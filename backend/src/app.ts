@@ -6,7 +6,11 @@ import { errorHandler } from "./middleware/errorHandler.js";
 import { authRouter } from "./modules/auth/auth.routes.js";
 import { matchesRouter } from "./modules/matches/matches.routes.js";
 import { predictionsRouter } from "./modules/predictions/predictions.routes.js";
+import { chatRouter } from "./modules/chat/chat.routes.js";
+import { aiRouter } from "./modules/ai/ai.routes.js";
 import { simulateNextBall } from "./modules/simulator/simulator.js";
+import { winProbRouter } from "./modules/winprob/winprob.routes.js";
+import { pushRouter } from "./modules/push/push.routes.js";
 
 export function createApp() {
   const app = express();
@@ -26,6 +30,10 @@ export function createApp() {
   app.use("/api/auth", authRouter);
   app.use("/api/matches", matchesRouter);
   app.use("/api/matches", predictionsRouter);
+  app.use("/api/matches", chatRouter);
+  app.use("/api/matches", aiRouter);
+  app.use("/api/matches", winProbRouter);
+  app.use("/api/push", pushRouter);
 
   app.post(
     "/api/matches/:id/simulate",
